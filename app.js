@@ -12,6 +12,26 @@ const ALAN_ADI = {
 };
 
 let ilanlar = [];
+const ANAHTAR = "basvuracaklarim";
+
+// Adım 7: listeyi localStorage'dan oku (yoksa ya da bozuksa boş dizi).
+function listeyiOku() {
+  try {
+    const deger = JSON.parse(localStorage.getItem(ANAHTAR));
+    return Array.isArray(deger) ? deger.map(Number) : [];
+  } catch {
+    return [];
+  }
+}
+let liste = listeyiOku();
+
+function listeyiYaz() {
+  localStorage.setItem(ANAHTAR, JSON.stringify(liste));
+}
+
+function sayaciGuncelle() {
+  $("#liste-sayisi").textContent = `Başvuracaklarım: ${liste.length}`;
+}
 
 // Dört durum tek yerden yönetilir: yukleniyor, bos, hata, veri.
 function durum(tur, mesaj) {
@@ -39,7 +59,16 @@ function kart(ilan) {
   const aciklama = document.createElement("p");
   aciklama.textContent = ilan.aciklama;
 
-  li.append(baslik, firma, bilgi, aciklama);
+  // Adım 7: listeye ekle / çıkar düğmesi
+  const dugme = document.createElement("button");
+  dugme.type = "button";
+  dugme.className = "basvur";
+  dugme.dataset.id = ilan.id;
+  const listede = liste.includes(ilan.id);
+  dugme.textContent = listede ? "Listemden çıkar" : "Listeme ekle";
+  li.classList.toggle("listede", listede);
+
+  li.append(baslik, firma, bilgi, aciklama, dugme);
   return li;
 }
 
@@ -68,9 +97,25 @@ function suz() {
 
 $("#alan").addEventListener("change", suz);
 $("#arama").addEventListener("input", suz);
+// Adım 7: olay delegasyonu, #ilanlar üzerinde tek dinleyici.
+$("#ilanlar").addEventListener("click", (olay) => {
+  const dugme = olay.target.closest(".basvur");
+  if (!dugme) return;
+
+  const id = Number(dugme.dataset.id); // dataset her zaman metin verir
+  if (liste.includes(id)) {
+    liste = liste.filter((x) => x !== id);
+  } else {
+    liste.push(id);
+  }
+  listeyiYaz();
+  sayaciGuncelle();
+  suz();
+});
 
 async function baslat() {
   durum("yukleniyor", "İlanlar yükleniyor…");
+  sayaciGuncelle();
   try {
     const yanit = await fetch(ADRES);
 
