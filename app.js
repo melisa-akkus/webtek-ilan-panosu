@@ -50,6 +50,25 @@ function ciz(liste) {
   else durum("veri", `${liste.length} ilan`);
 }
 
+// Adım 6: alan süzgeci ve arama birlikte çalışır.
+function suz() {
+  const secilenAlan = $("#alan").value;
+  const aranan = $("#arama").value.trim().toLocaleLowerCase("tr");
+
+  const sonuc = ilanlar
+    .filter((ilan) => secilenAlan === "" || ilan.alan === secilenAlan)
+    .filter(
+      (ilan) =>
+        ilan.pozisyon.toLocaleLowerCase("tr").includes(aranan) ||
+        ilan.firma.toLocaleLowerCase("tr").includes(aranan),
+    );
+
+  ciz(sonuc);
+}
+
+$("#alan").addEventListener("change", suz);
+$("#arama").addEventListener("input", suz);
+
 async function baslat() {
   durum("yukleniyor", "İlanlar yükleniyor…");
   try {
@@ -60,7 +79,7 @@ async function baslat() {
     if (!yanit.ok) throw new Error("HTTP " + yanit.status);
     ilanlar = await yanit.json(); // TAMAMLAYIN 2: Yanıtın gövdesini JSON olarak okuyun.
 
-    ciz(ilanlar);
+    suz();
   } catch (hata) {
     durum("hata", "İlanlar yüklenemedi: " + hata.message);
   }
